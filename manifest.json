@@ -1,0 +1,27 @@
+{
+  "name": "Wiki Bridge",
+  "short_name": "WBRG",
+  "description": "A game of Contract Bridge for the web.",
+  "start_url": "./qckbrg.html",
+  "lang": "en-US",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#404040",
+  "background_color": "#aaaaaa",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./lib_30/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./lib_30/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

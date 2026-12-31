@@ -1,0 +1,280 @@
+<!doctype html>
+
+<html lang="en">
+
+<head>
+  <title>Tabletop Smoke-Test</title>
+
+  <meta name="description" content="Tabletop Smoke-Test app for all modern web browsers.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <script src="https://cdn.jsdelivr.net/gh/tdmurtmub/card_tokens_js@0.0.0/tokens.min.js"></script>
+
+  <link rel="stylesheet" type="text/css" href="./tabletop.css">
+
+  <style>
+    .unselectable {
+      -webkit-user-select: none;
+      /* Chrome all / Safari all */
+      -moz-user-select: none;
+      /* Firefox all */
+      -khtml-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      background-color: #999999;
+      font-family: 'roboto light', helvetica, arial, sans-serif;
+      font-size: 11pt;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    #wiki_id_viewport {
+      height: 100vh;
+      /* Fallback for browsers that do not support dvh */
+      height: 100dvh;
+      animation-name: fade_in;
+      animation-duration: 3.5s;
+    }
+
+    #wiki_id_tabletop {
+      width: 100%;
+      height: 100%;
+    }
+
+    .wiki_css_tabletop_ad {
+      text-align: center;
+    }
+
+    .wiki_css_tabletop_ad_wide_skyscraper {
+      position: absolute;
+      margin: 0px;
+      width: 0;
+      height: 0;
+      z-index: 0;
+      display: none;
+    }
+
+    #wiki_id_tabletop_ad_wide_skyscraper_left {
+      left: 0;
+    }
+
+    #wiki_id_tabletop_ad_wide_skyscraper_right {
+      right: 0;
+    }
+
+    p.attestation {
+      position: fixed;
+      margin: 0.5rem;
+      bottom: 0;
+      right: 0;
+      font-size: 9pt;
+      color: whitesmoke;
+      z-index: 0;
+    }
+  </style>
+</head>
+
+<body id='body' class='unselectable'>
+
+  <div id=' wiki_id_tabletop_ad_wide_skyscraper_left' class='wiki_css_tabletop_ad_wide_skyscraper wiki_css_tabletop_ad'>
+  </div>
+
+  <div id='wiki_id_tabletop_ad_wide_skyscraper_right' class='wiki_css_tabletop_ad_wide_skyscraper wiki_css_tabletop_ad'>
+  </div>
+
+  <div id='wiki_id_viewport'>
+    <canvas id='wiki_id_tabletop'></canvas>
+  </div>
+
+  <p class="attestation">Tabletop Smoke-Test &copy; 2026 Wesley Steiner</p>
+
+  <script type="module">
+    import {
+      Placement, Prop,
+      Tabletop, TabletopDiagnostics, TabletopGame,
+      TappableButton
+    } from './tabletop.js';
+
+    TabletopDiagnostics.showGrid = true;
+
+    /**
+     * Implements the HostWindow interface for the browser.
+     */
+    class AppHostWindow {
+      confirm(message) {
+        return window.confirm(message);
+      }
+
+      get outerHeight() { return window.outerHeight; }
+      get outerWidth() { return window.outerWidth; }
+      get innerHeight() { return window.innerHeight; }
+      get innerWidth() { return window.innerWidth; }
+
+      /**
+       * Returns a promise that resolves on the next animation frame.
+       */
+      get animationFrame() {
+        return new Promise((resolve) => window.requestAnimationFrame(resolve));
+      }
+    }
+
+    /**
+     * Implements the HostDocument interface for the browser.
+     */
+    class AppHostDocument {
+      getElementById(id) {
+        return document.getElementById(id);
+      }
+
+      createElement(tagName) {
+        return document.createElement(tagName);
+      }
+    }
+
+    /**
+     * Implements the Host interface, providing access to window and document abstractions.
+     */
+    class SmokeTestHost {
+      constructor() {
+        this._window = new AppHostWindow();
+        this._document = new AppHostDocument();
+      }
+
+      get window() { return window; }
+      get hostWindow() { return this._window; }
+      get document() { return document; }
+      get hostDocument() { return this._document; }
+    }
+
+    /**
+     * A base class for the application logic.
+     */
+    class SmokeTestAppBase extends SmokeTestHost {
+      constructor() {
+        super();
+        this.tabletop = null;
+        this._storage = {};
+      }
+
+      get storage() { return this._storage; }
+
+      async initializeBase(tabletop, storage) {
+        this.tabletop = tabletop;
+        this._storage = storage;
+        return true;
+      }
+
+      confirm(text) {
+        return window.confirm(text);
+      }
+    }
+
+    /**
+     * The concrete implementation of the Sample application.
+     */
+    class SmokeTestApp extends SmokeTestAppBase {
+      static instance = new SmokeTestApp();
+
+      /**
+       * Initialize the application.
+       * @param {Tabletop} tabletop 
+       * @param {Storage} storage - Usually window.localStorage
+       */
+      async initialize(tabletop, storage) {
+        return await this.initializeBase(tabletop, storage);
+      }
+    }
+
+    let factory;
+
+    async function initApp() {
+      await factory?.initialize();
+    }
+
+    /**
+     * Resizes the tabletop canvas to fill its container (the viewport).
+     * @param {Tabletop} tabletop 
+     */
+    function onWindowResized(tabletop) {
+      const viewport = tabletop.host.hostDocument.getElementById('wiki_id_viewport');
+      const canvas = tabletop.host.hostDocument.getElementById('wiki_id_tabletop');
+
+      if (viewport && canvas) {
+        canvas.width = viewport.clientWidth;
+        canvas.height = viewport.clientHeight;
+        tabletop.onResized(canvas.width, canvas.height);
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (SmokeTestApp.instance.tabletop) {
+        onWindowResized(SmokeTestApp.instance.tabletop);
+      }
+    });
+
+    const canvasElement = document.querySelector('#wiki_id_tabletop');
+    const tabletop = new Tabletop(SmokeTestApp.instance, canvasElement);
+
+    class SimpleProp extends Prop {
+      constructor(tabletop) {
+        super(tabletop, { width: 80, height: 80 });
+        this.placement = Placement.middleCenter;
+        // this.enable();
+        // this.isDraggable = true;
+      }
+
+      render(ctx, dx, dy) {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(dx, dy, this.width, this.height);
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(dx, dy, this.width, this.height);
+      }
+    }
+
+    class SmokeTestGame extends TabletopGame {
+      constructor({ }, tabletop) {
+        super({}, tabletop, factory);
+      }
+
+      /** @override */
+      get cellWidth() {
+        return tabletop.width / 8 | 0;
+      }
+
+      /** @override */
+      get cellHeight() {
+        return tabletop.height / 6 | 0;
+      }
+
+      /** @override */
+      setup() {
+        tabletop.addProp(new SimpleProp(tabletop));
+
+        tabletop.addProp(new TappableButton(tabletop, () => {
+          console.log('Button tapped!');
+        }, {
+          text: 'T',
+          placement: Placement.bottomLeft
+        }));
+      }
+    }
+
+    await SmokeTestApp.instance.initialize(tabletop, window.localStorage);
+    onWindowResized(tabletop);
+    initApp();
+    tabletop.open(new SmokeTestGame({}, tabletop, factory));
+    console.log("Tabletop initialized and ready.");
+  </script>
+</body>
+
+</html>

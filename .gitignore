@@ -1,0 +1,32 @@
+# --- VS Code
+
+# Ignore the entire VS Code hidden configuration directory
+.vscode/
+
+# Alternatively, if you WANT to share team settings/extensions but hide local history/state:
+# .vscode/settings.json
+# .vscode/tasks.json
+# .vscode/launch.json
+# .vscode/extensions.json
+# !.vscode/settings.json
+# !.vscode/tasks.json
+# !.vscode/launch.json
+# !.vscode/extensions.json
+
+# Local history and user-specific files
+.vscode/extensions/
+.vscode/dist/
+.vscode/out/
+*.code-workspace
+
+# Ignore local history tracking (if using local history extensions)
+.history/
+
+# Hexo log files or general crash dumps
+*.log
+
+# --- Local
+
+**/.offline/
+**/.snapshots/
+snap*

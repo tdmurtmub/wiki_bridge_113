@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>Wiki Bridge Tests</title>
+
+  <!-- Jasmine -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/jasmine_favicon.png" rel="shortcut icon" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/jasmine.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/jasmine.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/jasmine-html.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/boot0.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jasmine/5.1.1/boot1.js"></script>
+
+  <!-- tdmurtmub -->
+  <script src="https://cdn.jsdelivr.net/gh/tdmurtmub/card_pip_painter@0.0.0/painter.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/tdmurtmub/card_tokens_js@0.0.0/tokens.min.js"></script>
+
+  <!-- Wiki Bridge -->
+  <script src="./scoresheet.js"></script>
+</head>
+
+<body>
+  <script type="module" src="./lib_30/cards/tabletop/tokens/test.js"></script>
+  <script type="module" src="./lib_30/cards/tabletop/test.js"></script>
+  <script type="module" src="./lib_30/cards/test.js"></script>
+  
+  <script type="module" src="./bridge/test.js"></script>
+  
+  <!-- Mock HTML Elements -->
+  <table hidden id='score_pad' rules='all'>
+    <tr><th>WE (N/S)</th><th>THEY (E/W)</th></tr> 
+    <tr><td>Above the Line</td><td>Above the Line</td></tr>
+    <tr><td>Below the Line</td><td>Below the Line</td></tr>
+    <tr><td>Game #1</td><td>Game #1</td></tr>
+    <tr><td>Game #2</td><td>Game #2</td></tr>
+    <tr><td>Game #3</td><td>Game #3</td></tr>
+    <tr><td>Totals</td><td>Totals</td></tr>
+  </table>
+  <p hidden id='hands'>(none yet)</p>
+
+  <script src="./scoresheet_test.js"></script>
+</body>
+
+</html>

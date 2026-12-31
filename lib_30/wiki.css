@@ -1,0 +1,289 @@
+:root {
+  --wiki_action_bar_font_size: 8mm;
+}
+
+.unselectable {
+  -webkit-user-select: none;
+  /* Chrome all / Safari all */
+  -moz-user-select: none;
+  /* Firefox all */
+  -khtml-user-select: none;
+  user-select: none;
+}
+
+body {
+  background-color: black;
+  font-family: 'roboto light', helvetica, arial, sans-serif;
+  font-size: 11pt;
+  margin: 0;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: normal;
+  margin: 0.5em;
+  margin-top: 0.6em;
+  margin-bottom: 0.4em;
+}
+
+h1 {
+  font-size: 140%;
+}
+
+h2 {
+  font-size: 130%;
+}
+
+h3 {
+  font-size: 120%;
+  text-decoration: underline;
+}
+
+p {
+  text-align: center;
+  font-weight: normal;
+  margin: .65em;
+  margin-left: 4%;
+  margin-right: 4%;
+}
+
+.shadowed {
+  -webkit-box-shadow: 5px 5px 16px 3px rgba(0, 0, 0, 0.52);
+  -moz-box-shadow: 5px 5px 16px 3px rgba(0, 0, 0, 0.52);
+  box-shadow: 5px 5px 16px 3px rgba(0, 0, 0, 0.52);
+}
+
+.label {
+  font-size: 1.0rem;
+  font-weight: bold;
+  background-color: #ffff99;
+  width: fit-content;
+  padding: 3pt;
+  padding-left: 6pt;
+  padding-right: 6pt;
+  border-radius: 8px;
+  -webkit-border-radius: 8px;
+  -moz-border-radius: 8px;
+  animation-name: fade_in;
+  animation-duration: 0.8s;
+  z-index: 70;
+}
+
+.html_suit_red {
+  color: #ba1612;
+}
+
+.html_suit_black {
+  color: black;
+}
+
+.align-on-center {
+  -webkit-transform: translate(-50%, -50%);
+  /* Safari */
+  transform: translate(-50%, -50%);
+}
+
+.html_center_v {
+  -webkit-transform: translate(0%, -50%);
+  /* Safari */
+  transform: translate(0%, -50%);
+}
+
+#spinner_div {
+  position: fixed;
+  top: 128px;
+  left: 50%;
+}
+
+a.touchable {
+  padding: .1rem .5rem;
+  text-transform: uppercase;
+}
+
+a.touchable:link {
+  text-decoration: none;
+  color: #0000b0;
+}
+
+a.touchable:visited {
+  color: #0000b0;
+}
+
+a.touchable:hover {
+  color: white;
+  background-color: #666666;
+}
+
+a.touchable:active {
+  color: #0000b0;
+}
+
+a.touchable:focus-visible {
+  outline: none;
+}
+
+p.touchable {
+  margin: 0;
+  padding: .2rem;
+  line-height: 2.0;
+  font-family: roboto, helvetica, arial, sans-serif;
+}
+
+#wiki_id_navbar {
+  position: fixed;
+  width: 11mm;
+  height: fit-content;
+  left: .6rem;
+  bottom: .6rem;
+  font-size: var(--wiki_action_bar_font_size);
+  border-radius: 6mm;
+  border: 1px solid black;
+  background-color: white;
+  opacity: 0.70;
+  z-index: 100;
+  text-align: center;
+}
+
+#wiki_id_menu_bar {
+  display: none;
+}
+
+div.wiki_css_navbar_span_item {
+  background-color: white;
+  margin: 10%;
+  width: 80%;
+  height: 8.8mm; /* 80% of width */
+  border-radius: 10mm;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+a.wiki_css_navbar_span_item {
+  color: black;
+}
+
+a.wiki_css_navbar_span_item:link {
+  color: black;
+  text-decoration: none;
+}
+
+a.wiki_css_navbar_span_item:focus-visible {
+  outline: none;
+}
+
+#wiki_id_viewport {
+  height: 100vh;
+  /* Fallback for browsers that do not support dvh */
+  height: 100dvh;
+}
+
+.wiki_css_notice {
+  background-color: rgb(238, 238, 123);
+}
+
+.wiki_css_speaker {
+  position: absolute;
+  font-family: serif;
+  font-size: 1.25rem;
+  font-weight: normal;
+  padding: 0.35rem 1rem 0.51rem;
+  background-color: #362a2a;
+  color: rgb(235, 235, 13);
+  border-style: solid;
+  display: none;
+  text-wrap: nowrap;
+}
+
+#wiki_id_speaker_north,
+#wiki_id_speaker_south {
+  left: 50%;
+}
+
+#wiki_id_speaker_east,
+#wiki_id_speaker_west {
+  top: 50%;
+}
+
+#wiki_id_speaker_north {
+  top: 30%;
+  -webkit-transform: translate(-50%, -50%);
+  /* Safari */
+  transform: translate(-50%, -50%);
+}
+
+#wiki_id_speaker_south {
+  bottom: 30%;
+  -webkit-transform: translate(-50%, 50%);
+  /* Safari */
+  transform: translate(-50%, 50%);
+}
+
+#wiki_id_speaker_west {
+  left: 30%;
+  -webkit-transform: translate(-50%, -50%);
+  /* Safari */
+  transform: translate(-50%, -50%);
+}
+
+#wiki_id_speaker_east {
+  right: 30%;
+  -webkit-transform: translate(50%, -50%);
+  /* Safari */
+  transform: translate(50%, -50%);
+}
+
+.wiki_css_content_tagline {
+  max-width: 3.5cm;
+}
+
+hr.wiki_hr {
+  width: 1in;
+}
+
+.wiki_css_tabletop_ad {
+  text-align: center;
+}
+
+.wiki_css_tabletop_ad_wide_skyscraper {
+  position: absolute;
+  margin: 0px;
+  width: 160px;
+  height: 600px;
+  z-index: 90;
+  display: none;
+  animation-name: fade_in;
+  animation-duration: 2.1s;
+}
+
+#wiki_id_tabletop_ad_wide_skyscraper_left {
+  left: 0;
+}
+
+#wiki_id_tabletop_ad_wide_skyscraper_right {
+  right: 0;
+}
+
+dialog {
+  overflow-y: auto;
+  top: 0%;
+  margin: auto;
+  max-width: 640px;
+  width: 80%;
+  height: fit-content;
+  max-height: 75%;
+  border-color: rgb(127, 127, 127);
+  border-width: 6px;
+  border-style: solid;
+  border-radius: 11px;
+  padding: 0;
+  text-align: center;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.0);
+  /* backdrop-filter: blur(2px); */
+}

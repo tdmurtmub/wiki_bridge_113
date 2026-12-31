@@ -1,0 +1,713 @@
+<!doctype html>
+
+<html lang="en">
+
+<head>
+  <title>BRIDGE</title>
+
+  <meta name="description" content="The classic game of Bridge for all modern web browsers.">
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Fallback for legacy browsers -->
+  <link rel="icon" href="./lib_30/assets/favicon.png" type="image/png">
+
+  <!-- iOS platform requirement -->
+  <link rel="apple-touch-icon" href="./lib_30/assets/apple-touch-icon.png">
+
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- 3rd Party -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/platform/1.3.6/platform.min.js"></script>
+
+  <!-- tdmurtmub -->
+  <script src="https://cdn.jsdelivr.net/gh/tdmurtmub/card_pip_painter@0.0.0/painter.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/tdmurtmub/card_tokens_js@0.0.0/tokens.min.js"></script>
+
+  <!-- Tabletop -->
+  <link rel="stylesheet" type="text/css" href="./lib_30/cards/tabletop/tabletop.css">
+
+  <!-- Wiki App -->
+  <link rel="stylesheet" type="text/css" href="./lib_30/wiki.css">
+  <script type="text/javascript" src='./lib_30/spin.js'></script>
+  <script type="text/javascript" src='./lib_30/wiki_head.js'></script>
+
+  <!-- Wiki Bridge -->
+  <style>
+    table.content_table {
+      font-family: sans-serif;
+      font-size: 9pt;
+      background-color: white;
+      width: 100%;
+      max-width: 4.5in;
+      border: 1px solid;
+      border-color: #af4600;
+      border-collapse: collapse;
+      margin: auto;
+    }
+
+    th.content_table,
+    td.content_table {
+      padding: .25em;
+      padding-left: .5em;
+      padding-right: .5em;
+    }
+
+    thead.content_table,
+    th.content_table {
+      background-color: #187e37;
+      color: #EFE4B0;
+    }
+
+    tr.content_table:nth-child(odd) {
+      background-color: #e2e2e2
+    }
+
+    thead.content_table,
+    th.content_table {
+      background-color: #af4600;
+    }
+
+    #html_bidding,
+    th.content_table:nth-child(1) {
+      text-align: left;
+    }
+
+    #html_bidding,
+    th.content_table:nth-child(3) {
+      text-align: right;
+    }
+
+    #html_bidding,
+    td.content_table:nth-child(1) {
+      text-align: left;
+    }
+
+    #html_bidding,
+    td.content_table:nth-child(3) {
+      text-align: right;
+    }
+
+    #html_auction_element {
+      line-height: 1.3;
+      font-family: lindsey, sans-serif;
+      font-size: 1.25rem;
+    }
+
+    #html_brg_contract {
+      position: absolute;
+      left: 50%;
+      top: 24%;
+      display: none;
+      z-index: 70;
+    }
+
+    #score_pad {
+      background-color: white;
+      font-family: lindsey, sans-serif;
+      font-weight: bold;
+      color: black;
+      margin: 0;
+      width: 100%;
+    }
+
+    #hands {
+      line-height: 1.3;
+      font-family: lindsey, sans-serif;
+    }
+
+    #wiki_id_speaker_north {
+      top: 12%;
+    }
+
+    #wiki_id_speaker_south {
+      bottom: 10%;
+    }
+    
+    dialog {
+      max-height: 65%;
+    }
+  </style>
+
+  <script type='text/javascript' src='./scoresheet.js?v=RC113'></script>
+  
+  <script type="text/javascript">
+    const _WIP_POPUP_NOTICE = false; // Set to true to show the "What's New" notice for this release
+
+    function showNotice() {
+      window.alert(`What's New in this Release (RC113)
+
+* New Layout: Never leave the game window! Replaced the scroll-down panels with popup dialogs. Now you can check game information and status without losing context. 
+
+To close a popup dialog, tap anywhere outside the dialog box, tap the "BACK TO THE GAME" button or press the "esc" key (on desktops).
+
+* Fixed a minor issue with the scorepad after a rubber has completed.
+
+Many internal improvements to enhance the overall user experience across all devices.
+
+Wiki Bridge © 2016 Wesley Steiner`);
+    }
+    
+    function onLoadWikiBridge() {
+      onLoadWikiGame();
+      if (initializeScoreSheet(
+        (localStorage == null) 
+          ? {} 
+          : localStorage.getItem('QCKBRG_HANDS'),
+            document.getElementById('score_pad'),
+            document.getElementById('hands'))) {};
+
+      if (_WIP_POPUP_NOTICE) {
+        const LS_KEY_NOTICE = "wiki-brg-version"
+        const CURRENT_VERSION = "RC113";
+        if (localStorage.getItem(LS_KEY_NOTICE) !== CURRENT_VERSION) {
+          showNotice();
+          localStorage.setItem(LS_KEY_NOTICE, CURRENT_VERSION);
+        }
+      }
+    }
+
+    // NOTE: Move to wiki.js
+    function onPopupDialog(elementId) {
+      const tabletop = document.getElementById("wiki_id_tabletop");
+      tabletop.style.opacity = 0.4;
+      const dialog = document.getElementById(elementId);
+      const ac = new AbortController();
+
+      dialog.addEventListener('close', () => {
+        tabletop.style.opacity = 1.0;
+        ac.abort(); // removes both listeners
+      }, { once: true, signal: ac.signal });
+
+      // Close when clicking the backdrop outside the dialog box
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      }, { signal: ac.signal });
+
+      dialog.showModal();
+      dialog.scrollTop = 0; // Just in case.
+    }
+
+    function onNewGame() {
+      if (localStorage != null) {
+        if (localStorage.getItem('QCKBRG_HANDS') != null) {
+          if (window.confirm('Start a new game?\n\nThis will clear the score sheet.')) {
+            window.location = 'qckbrg.html';
+          } else {
+            return;
+          }
+        }
+        localStorage.removeItem('QCKBRG_HANDS');
+        window.location = 'qckbrg.html';
+      }
+    }
+  </script>
+</head>
+
+<body id='body' class='unselectable' onload='onLoadWikiBridge()'>
+
+  <div id="spinner_div"></div>
+
+  <script type="text/javascript">
+    var opts = { lines: 11, length: 10, width: 5, radius: 10, left: '-50%' };
+    var spinner = new Spinner(opts).spin(document.getElementById('spinner_div'));
+  </script>
+
+  <div id='wiki_id_tabletop_ad_wide_skyscraper_left' class='wiki_css_tabletop_ad_wide_skyscraper wiki_css_tabletop_ad'>
+    <script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+    <!-- Wide Skyscraper -->
+    <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px"
+      data-ad-client="ca-pub-2640422520777312" data-ad-slot="6469523999"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+  </div>
+
+  <div id='wiki_id_tabletop_ad_wide_skyscraper_right' class='wiki_css_tabletop_ad_wide_skyscraper wiki_css_tabletop_ad'>
+    <script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+    <!-- Wide Skyscraper -->
+    <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px"
+      data-ad-client="ca-pub-2640422520777312" data-ad-slot="6469523999"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+    <!-- <img src='.offline/Google/AdSense/mockups/160x600.jpg'> -->
+  </div>
+
+  <div id='wiki_id_viewport'>
+    <canvas id='wiki_id_tabletop'></canvas>
+
+    <div id='html_brg_contract' class='align-on-center shadowed label' title='Winning contract and trick count.'>CONTRACT</div>
+
+    <div id='announcement' class='align-on-center shadowed label'></div>
+
+    <div id='wiki_id_speaker_north' class='wiki_css_speaker shadowed label' title="North's last bid">bid</div>
+    <div id='wiki_id_speaker_south' class='wiki_css_speaker shadowed label' title="Your current bid">bid</div>
+    <div id='wiki_id_speaker_east' class='wiki_css_speaker html_center_v shadowed label' title="East's last bid">bid</div>
+    <div id='wiki_id_speaker_west' class='wiki_css_speaker html_center_v shadowed label' title="West's last bid">bid</div>
+
+    <dialog id='wiki_popup_help'>
+      <h1>Instructions & Tips</h1>
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_help').close()">back to the game</a></p>
+      
+      <h2>Your Browser</h2>
+      <p>Selecting a page "refresh" in your browser will deal a new&nbsp;hand.</p>
+
+      <h2>The Toolbar</h2>
+      <p>Tapping the toolbar icon (&#x2318;) at the bottom left will expand and collapse the toolbar.
+        Tapping some toolbar icons will open a popup&nbsp;dialog.
+      </p>
+
+      <h2>Popup Dialogs</h2>
+      <p>Dialogs popup over the center of the game view and resize as needed.</p>
+      <p>To close a dialog, tap anywhere outside the dialog box, tap the "BACK TO THE GAME" button or (on desktops) press the&nbsp;"Esc"&nbsp;key.</p>
+
+      <h2>The Deal</h2>
+      <p>If you don't like the hand you were dealt you can select the browser's "refresh" button to deal a&nbsp;new&nbsp;one.
+        Don't&nbsp;worry, the current scores are saved on this&nbsp;device.
+      </p>
+
+      <h2>Layout</h2>
+      <p>Your hand (SOUTH) is at the bottom of the screen, your partner (NORTH, controlled by the computer) is at the
+        top.
+        By default N/S will be dealt the higher point hands allowing you to play for declarer more&nbsp;often.</p>
+      <p>The declarer's contract is displayed at the top as the team (N/S or E/W), the level&nbsp;(1-7),
+        the trump suit (C,&nbsp;D,&nbsp;H,&nbsp;S&nbsp;or&nbsp;NT)
+        and the current "up" or "down" trick&nbsp;count.</p>
+      <p>Tricks won by the declaring team are collected and displayed at the bottom left. Tricks won by the defending
+        team are at the bottom right.
+        The number of tricks won is displayed on each pile.
+        The cards in the last trick, for each team, can be viewed at any time by tapping on the&nbsp;pile.</p>
+
+      <h2>Bidding</h2>
+      <p>
+        Tap a suit button (&#9733; for No-Trump) to cycle through the valid bids in that suit then tap &#10004; to
+        place your bid or &#10006; to pass, <b>!</b> to double and <b>!!</b>&nbsp;to&nbsp;redouble.
+      </p>
+
+      <h2>Auction</h2>
+      <p>After the auction completes you are given an opportunity to <strong>confirm</strong> and/or <strong>modify</strong> the final contract before&nbsp;proceeding.</p>
+
+      <p><strong>Tap any of the blue bid buttons to cycle the level, or change the suit, of the&nbsp;contract.</strong></p>
+
+      <p><strong>Tap the blue check (&#10004;) button to&nbsp;proceed.</strong></p>
+
+      <h2>Play</h2>
+      <p>When it's your turn to play, drag a card from your hand (or North's hand if dummy) and drop it onto the
+        semi-transparent target
+        area displayed near the center of the table ("S"&nbsp;for South or "N"&nbsp;for North). If you drop it outside
+        the target it will
+        slide back to your hand. This is the computer equivalent of "a&nbsp;card laid is a card played" giving you a
+        chance to reconsider
+        your choice before&nbsp;committing.</p>
+      </p>
+
+      <h2>On Desktops</h2>
+      <p>For the best experience use the 
+        <a target='_blank' href='https://www.google.com/chrome/'>Chrome</a> browser from&nbsp;Google or any modern browser.
+      </p>
+
+      <h2>On Portable Devices</h2>
+      <p>Ideal for play on handheld tablets and Smartphones.</p>
+      <p>
+        Just visit www.wesleysteiner.com from your browser, tap the game link, 
+        create a bookmark or, even better, choose the "Install" option from the browser menu.
+        This will create an app icon on your device so you can return at&nbsp;any&nbsp;time.
+      </p>
+
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_help').close()">back to the game</a></p>
+    </dialog>
+    
+    <dialog id='wiki_popup_scoring'>
+      <h1>Score Sheet</h1>
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_scoring').close()">back to the game</a></p>
+
+      <p>Here is the scoresheet for your current game.
+        The scores are saved automatically on this device so that you may continue a game at a later&nbsp;time.
+      </p>
+
+      <div class='shadowed' style='margin: auto; margin-top: .7em; max-width: 4in; width: 92%;'>
+        <table id='score_pad' cellspacing='0' cellpadding='6' rules='all'>
+          <tr>
+            <th align='center' width='50%' style='color:black'>WE (N/S)</th>
+            <th align='center' width='50%' style='color:black'>THEY (E/W)</th>
+          </tr>
+          <tr>
+            <td align='right' valign='bottom'></td>
+            <td align='left' valign='bottom'></td>
+          </tr>
+          <tr>
+            <td height='0' style='padding: .5mm;'>
+            <td height='0' style='padding: .5mm;'>
+          </tr>
+          <tr>
+            <td align='right' valign='top'></td>
+            <td align='left' valign='top'></td>
+          </tr>
+          <tr>
+            <td align='right' valign='top'></td>
+            <td align='left' valign='top'></td>
+          </tr>
+          <tr>
+            <td align='right' valign='top'></td>
+            <td align='left' valign='top'></td>
+          </tr>
+          <tr>
+            <td align='right' valign='center'>total</td>
+            <td align='left' valign='center'>total</td>
+          </tr>
+        </table>
+      </div>
+
+      <br>
+      <p style='font-size: 85%'>(C=club, D=diamond, H=heart, S=spade, NT=no trump, d=doubled, dd=redoubled, v=vulnerable, rbr=rubber)<p>
+
+      <h2>Played Hands</h2>
+      <p align='center' id='hands'>(none yet)</p>
+
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_scoring').close()">back to the game</a></p>
+
+      <p class='touchable'>
+        <a class='touchable' href="#brg_scoring" onclick='onNewGame()' title="Start a new game...">new&nbsp;game</a>
+      </p>
+    </dialog>    
+
+    <dialog id='wiki_popup_auction'>
+      <h1>Current Auction</h1>
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_auction').close()">back to the game</a></p>
+
+      <p align='center' id='html_auction_element'></p>  
+
+      <h2>Bidding Convention</h2>
+
+      <p>Wiki Bridge uses a modified Goren bidding system that is similar to the modern 
+        <a target='_blank' href="http://en.wikipedia.org/wiki/Standard_American">Standard&nbsp;American</a>
+        system as outlined in this table.
+      </p>
+
+      <table id='html_bidding' class='content_table'>
+        <thead class='content_table'>
+          <tr class='content_table'>
+            <th class='content_table'>BID (EXAMPLE)
+            <th class='content_table' width='20%'>POINTS
+            <th class='content_table' width='35%'>DISTRIBUTION
+        </thead>
+        <tbody>
+          <tr class='content_table'>
+            <td class='content_table' colspan='3'>(&#9734; = No Trump)
+          <tr class='content_table'>
+            <th class='content_table' colspan='3'>Opening Bids
+          <tr class='content_table'>
+            <td class='content_table'>pass
+            <td class='content_table'>0-12
+            <td class='content_table'>
+          <tr class='content_table'>
+            <td class='content_table'>1 in suit (1<span style='color: red;'>&hearts;</span>)
+            <td class='content_table'>13-23
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>2 in suit (2&spades;)
+            <td class='content_table'>24+
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>1&#9734;
+            <td class='content_table'>16-18
+            <td class='content_table'>
+          <tr class='content_table'>
+            <td class='content_table'>2&#9734;
+            <td class='content_table'>22-24
+            <td class='content_table'>no singletons
+          <tr class='content_table'>
+            <th class='content_table' colspan='3'>Response to Opening 1 in Suit
+          <tr class='content_table'>
+            <td class='content_table'>pass
+            <td class='content_table'>0-5
+            <td class='content_table'>
+          <tr class='content_table'>
+            <td class='content_table'>raise to 2 in suit (1<span style='color: red;'>&hearts;</span>&nbsp;2<span
+                style='color: red;'>&hearts;</span>)
+            <td class='content_table'>6-9
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>raise to 3 in suit (1<span style='color: red;'>&hearts;</span>&nbsp;3<span
+                style='color: red;'>&hearts;</span>)
+            <td class='content_table'>13-16
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>1 in higher suit (1<span style='color: red;'>&hearts;</span>&nbsp;1&spades;)
+            <td class='content_table'>6+
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>2 in higher suit (1<span style='color: red;'>&hearts;</span>&nbsp;2&spades;)
+            <td class='content_table'>10+
+            <td class='content_table'>4+&nbsp;trumps
+          <tr class='content_table'>
+            <td class='content_table'>1&#9734;
+            <td class='content_table'>6-9
+            <td class='content_table'>any distribution
+          <tr class='content_table'>
+            <td class='content_table'>2&#9734;
+            <td class='content_table'>13-16
+            <td class='content_table'>no singletons
+          <tr class='content_table'>
+            <th class='content_table' colspan='3'>Response to Opening 2 in Suit
+          <tr class='content_table'>
+            <td class='content_table'>2&#9734;
+            <td class='content_table'>0-8
+            <td class='content_table'>
+          <tr class='content_table'>
+            <td class='content_table'>anything else
+            <td class='content_table'>7+
+            <td class='content_table'>Ace, King and 4+&nbsp;trumps
+          <tr class='content_table'>
+            <th class='content_table' colspan='3'>Conventions
+          <tr class='content_table'>
+            <td class='content_table'><a target='_blank' href="http://en.wikipedia.org/wiki/Stayman">Stayman</a>
+              (1&#9734;&nbsp;2&clubs;)
+            <td class='content_table'>7+
+            <td class='content_table'>
+          <tr class='content_table'>
+            <td class='content_table'><a target='_blank'
+                href="http://en.wikipedia.org/wiki/Blackwood_convention">Blackwood</a> (4&#9734;)
+            <td class='content_table'>
+            <td class='content_table'>
+          <tr class='content_table'>
+            <th class='content_table' colspan='3'>Other Special Bids
+          <tr class='content_table'>
+            <td class='content_table'>2 in suit to 1&#9734; (1&#9734;&nbsp;2<span style='color: red;'>&hearts;</span>)
+            <td class='content_table'>0-6
+            <td class='content_table'>6+ trumps
+          <tr class='content_table'>
+            <td class='content_table'>second 2&#9734; (1<span
+                style='color: red;'>&hearts;</span>&nbsp;2&clubs;&nbsp;2&#9734;)
+            <td class='content_table'>13-15
+            <td class='content_table'>even distribution
+          <tr class='content_table'>
+            <td class='content_table'>second 3&#9734; (1<span
+                style='color: red;'>&hearts;</span>&nbsp;2&clubs;&nbsp;3&#9734;)
+            <td class='content_table'>19-21
+            <td class='content_table'>even distribution
+          <tr class='content_table'>
+            <td class='content_table'>shutout (open 3)
+            <td class='content_table'>0-12
+            <td class='content_table'>7+ trumps, weak hand
+          <tr class='content_table'>
+            <td class='content_table'>opponent overcall
+            <td class='content_table'>8+
+            <td class='content_table'>5+ trumps
+        </tbody>
+      </table>
+
+      <p>A player should have more than 12 points to open the bidding and at least 6 points to respond to an opening&nbsp;bid.</p>
+
+      <h2>Hand Points</h2>
+      <table id='points' class='content_table' style='width: 2in'>
+        <thead class='content_table'>
+          <tr>
+            <th>FOR EACH</th>
+            <th width='25%'>POINTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class='content_table'>
+            <td>Ace</td>
+            <td>4</td>
+          </tr>
+          <tr class='content_table'>
+            <td>King</td>
+            <td>3</td>
+          </tr>
+          <tr class='content_table'>
+            <td>Queen</td>
+            <td>2</td>
+          </tr>
+          <tr class='content_table'>
+            <td>Jack</td>
+            <td>1</td>
+          </tr>
+          <tr class='content_table'>
+            <td>Singleton</td>
+            <td>2</td>
+          </tr>
+          <tr class='content_table'>
+            <td>Doubleton</td>
+            <td>1</td>
+          </tr>
+        </tbody>
+      </table>
+      <br>
+
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_auction').close()">back to the game</a></p>
+    </dialog>
+
+    <dialog id='wiki_popup_about'>
+      <h1>Wiki Bridge</h1>
+
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_about').close()">back to the game</a></p>
+
+      <p>Practice your Bridge skills in private when others aren't&nbsp;available. Play on any device that supports a modern browser. No sign-up required, nothing to join and all information is stored on this device only, never in the&nbsp;<i>cloud</i>.</p>
+
+      <p>This game assumes you already know how to play Contract Bridge. If not here are some resources to&nbsp;help.</p>
+      <p class='touchable'><a  class='touchable' href="https://en.wikipedia.org/wiki/Contract_bridge" target="_blank">rules</a></p>
+
+      <hr class='wiki_hr'>
+
+      <p class='touchable'><a class='touchable' title="What's new in this release." onclick="showNotice()">What's New</a></p>
+
+      <p>Have a comment, suggestion or idea? Send me a quick&nbsp;note.</p>
+      <p class='touchable'><a id="wiki_feedback_link" class='touchable' target='_blank' href='#'>send FEEDBACK</a></p>
+      <p class='support'>Like what I've done and want to support my&nbsp;efforts?</p>
+      <p class='touchable'><a class='touchable' target='_blank' href='https://www.wesleysteiner.com/donate.html'>say thanks</a></p>
+
+      <p><i>(if you are experiencing display issues try <a target="_blank"
+            href="https://its.uiowa.edu/support/article/719">clearing your browser cache</a>, then&nbsp;refreshing)</i>
+      </p>
+      <p class='touchable'>
+        <a class='touchable' href='#' onclick="window.location='qckbrg.html'"
+          title="Ensure you have the latest updates.">refresh now</a>
+      </p>
+  
+      <hr class='wiki_hr'>
+      <p>Wiki Bridge</p>
+      <p id="wiki_app_version">(RC113)</p>
+      <p>&copy; 2016</p>
+      <p class='touchable'><a class='touchable' target='_blank' href='https://www.wesleysteiner.com'>Wesley Steiner</a>
+      </p>
+
+      <hr class='wiki_hr'>
+      <p>Try some of my other card games.</p>
+      <p class='touchable'>
+        <a class='touchable' target='_blank' href='https://www.wesleysteiner.com/qck/brg/qckbrg.html'>bridge</a>
+        <a class='touchable' target='_blank' href='https://www.wesleysteiner.com/qck/crb/qckcrb.html'>cribbage</a>
+        <a class='touchable' target='_blank' href='https://www.wesleysteiner.com/qck/gin/qckgin.html'>gin</a>
+        <a class='touchable' target='_blank' href='https://www.wesleysteiner.com/qck/sol/qcksol.html'>solitaire</a>
+      </p>
+      <p>Always free. No sign-up or setup. My games are safe to play online since I never ask for or save any
+        personal&nbsp;information.</p>
+      <p>Enjoy and thanks for your&nbsp;support.</p>
+
+      <p class='touchable'><a class='touchable' href='#' onclick="document.getElementById('wiki_popup_about').close()">back to the game</a></p>
+    </dialog>
+  </div>
+
+  <div id='wiki_id_navbar'>
+    <div class='wiki_css_navbar_span touchable' id='wiki_id_menu_bar'>
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' href='#' onclick="onPopupDialog('wiki_popup_about')" title='Product information.'>&#9432;</a>
+      </div>
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' href="#" onclick='onNewGame()' title="Start a new game...">&#9728;</a>
+      </div>
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' href='#' onclick="onPopupDialog('wiki_popup_scoring')" title='Show the score sheet.'>&#9416;</a>
+      </div>
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' href='#' onclick="onPopupDialog('wiki_popup_auction')" title='Show the Auction.'>&#9398;</a>
+      </div>
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' href='#' onclick="onPopupDialog('wiki_popup_help')" title="Instructions and tips.">&nbsp;?&nbsp;</a>
+      </div>
+    </div>
+
+    <div class='wiki_css_navbar_span touchable' id="wiki_id_navbar_toggle">
+      <div class='wiki_css_navbar_span_item'>
+        <a class='wiki_css_navbar_span_item' onclick='menuButtonClick()' title="Show/hide the tool bar.">&#x2318;</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CardImageFactory } from 'https://cdn.jsdelivr.net/gh/tdmurtmub/card_image_factory_js@0.2.0/factory.min.js';
+    import { HtmlLabel, Tabletop } from './lib_30/cards/tabletop/tabletop.js';
+    import { TabletopCardGame } from './lib_30/cards/cards.js';
+    import { cardFactoryInstance, WikiApp, onWindowResized, WikiHostWindow } from './lib_30/wiki.js';
+    import { TabletopBridge, onBridgeTabletopResize } from './bridge/bridge.js?v=RC113';
+
+    // Setup email Feedback
+    const recipient = "tdmurtmub@gmail.com";
+    const version = document.getElementById("wiki_app_version").innerText;
+    const subject = `Wiki Bridge ${version} Feedback`;
+    const bodyText = `PLATFORM: ${platform.description}\n\nEnter your feedback here:`;
+    const encodedSubject = encodeURIComponent(subject);
+    const encodedBody = encodeURIComponent(bodyText);
+    const mailtoURL = `mailto:${recipient}?subject=${encodedSubject}&body=${encodedBody}`;
+    document.getElementById("wiki_feedback_link").href = mailtoURL;
+
+    class AppHostDocument {
+      getElementById(id) {
+        return document.getElementById(id);
+      }
+
+      createElement(tagName) {
+        return document.createElement(tagName);
+      }
+    }
+
+    class BridgeHost {
+      constructor() {
+        this._window = new WikiHostWindow();
+        this._document = new AppHostDocument();
+      }
+
+      get window() { return window; }
+      get hostWindow() { return this._window; }
+      get document() { return document; }
+      get hostDocument() { return this._document; }
+    }
+
+    class WikiBridge extends WikiApp {
+      static instance = new WikiBridge();
+
+      constructor() {
+        super();
+        this.host = new BridgeHost
+      }
+
+      async initialize(tabletop, storage) {
+        this.tabletop = tabletop;
+        return await super.initializeBase(tabletop, storage);
+      }
+
+      updateScoreSheet(stream) {
+        if (typeof window.initializeScoreSheet === 'function') {
+          window.initializeScoreSheet(
+            stream,
+            document.getElementById('score_pad'),
+            document.getElementById('hands')
+          );
+        }
+      }
+    }
+
+    window.addEventListener('resize', (event) => {
+      onWindowResized(WikiBridge.instance.tabletop);
+      const surface = document.querySelector('#wiki_id_tabletop');
+      if (surface) {
+        onBridgeTabletopResize(surface.width, surface.height);
+      }
+    });
+
+    const canvas = document.querySelector('#wiki_id_tabletop');
+    const tabletop = new Tabletop(WikiBridge.instance, canvas);
+
+    WikiBridge.instance.initialize(tabletop, window.localStorage).then((value) => {
+      onWindowResized(tabletop); // Force a resize immediately after init
+      tabletop.open(
+        new TabletopBridge(window.localStorage, tabletop, cardFactoryInstance,
+          {
+            speakerNorth: document.getElementById('wiki_id_speaker_north'), 
+            speakerSouth: document.getElementById('wiki_id_speaker_south'),
+            speakerEast: document.getElementById('wiki_id_speaker_east'),
+            speakerWest: document.getElementById('wiki_id_speaker_west')
+          }))
+    });    
+          
+  </script>
+</body>
+</html>
